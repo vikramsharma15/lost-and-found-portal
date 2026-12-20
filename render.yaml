@@ -1,0 +1,21 @@
+# Render Blueprint. Persistent disks need a paid instance type (starter or higher).
+services:
+  - type: web
+    name: campus-lost-found
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false          # you type this in the Render dashboard
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: lostfound-data
+      mountPath: /var/data
+      sizeGB: 1
