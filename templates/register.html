@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign up - Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="auth-card panel p-4">
+  <h2 class="h4 mb-3">Create your account</h2>
+  <form method="post" novalidate>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div class="mb-3"><label class="form-label">Full name</label><input class="form-control" name="name" value="{{ form.get('name','') }}" required></div>
+    <div class="mb-3"><label class="form-label">College email</label><input class="form-control" type="email" name="email" value="{{ form.get('email','') }}" required></div>
+    <div class="row g-3 mb-3">
+      <div class="col-6"><label class="form-label">Roll / student ID</label><input class="form-control" name="student_id" value="{{ form.get('student_id','') }}" required></div>
+      <div class="col-6"><label class="form-label">Course</label><input class="form-control" name="course" value="{{ form.get('course','') }}" placeholder="e.g. MCA"></div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6"><label class="form-label">Password</label><input class="form-control" type="password" name="password" minlength="6" required></div>
+      <div class="col-6"><label class="form-label">Confirm</label><input class="form-control" type="password" name="confirm" required></div>
+    </div>
+    <button class="btn btn-primary w-100">Sign up</button>
+  </form>
+  <p class="small text-muted mt-3 mb-0">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+{% endblock %}

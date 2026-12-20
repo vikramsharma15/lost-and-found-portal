@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel p-5 text-center">
+  <div class="display-4 fw-bold text-muted">{{ code }}</div>
+  <p class="lead">{{ message }}</p>
+  {% if code == 400 and detail %}<p class="small text-muted">{{ detail }}</p>{% endif %}
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Back to home</a>
+</div>
+{% endblock %}

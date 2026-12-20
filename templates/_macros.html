@@ -1,0 +1,43 @@
+{% macro status_badge(status) %}
+<span class="badge st st-{{ status|replace(' ', '-') }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro item_card(item) %}
+<div class="card item-card h-100 position-relative">
+  {% if item.photo %}
+  <img class="thumb" src="{{ url_for('uploaded_file', filename=item.photo) }}" alt="{{ item.title }}" loading="lazy">
+  {% else %}
+  <div class="thumb-empty"><i class="bi bi-image"></i></div>
+  {% endif %}
+  <span class="kind-ribbon badge {{ 'bg-danger' if item.kind == 'Lost' else 'bg-success' }}">{{ item.kind }}</span>
+  <div class="card-body d-flex flex-column">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h6 class="card-title mb-1"><a class="stretched-link text-decoration-none text-body" href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.title }}</a></h6>
+      {{ status_badge(item.status) }}
+    </div>
+    <div class="small text-muted mb-2"><i class="bi bi-tag"></i> {{ item.category }} &nbsp; <i class="bi bi-geo-alt"></i> {{ item.location }}</div>
+    <p class="small mb-2 text-secondary">{{ item.description|truncate(80) }}</p>
+    <div class="small text-muted mt-auto">{{ item.created_at|ago }}</div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro notif_icon(kind) %}
+{% set icons = {'lost': 'bi-exclamation-circle', 'found': 'bi-check-circle', 'claim': 'bi-hand-index-thumb', 'returned': 'bi-arrow-return-left', 'info': 'bi-megaphone'} %}
+<div class="ico ico-{{ kind if kind in icons else 'info' }}"><i class="bi {{ icons.get(kind, icons['info']) }}"></i></div>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro pager(pagination, endpoint) %}
+{% if pagination.pages > 1 %}
+<nav class="mt-4"><ul class="pagination justify-content-center">
+  <li class="page-item {{ 'disabled' if not pagination.has_prev }}"><a class="page-link" href="{{ url_for(endpoint, page=pagination.prev_num, **kwargs) if pagination.has_prev else '#' }}">&laquo;</a></li>
+  {% for p in pagination.iter_pages() %}
+    {% if p %}<li class="page-item {{ 'active' if p == pagination.page }}"><a class="page-link" href="{{ url_for(endpoint, page=p, **kwargs) }}">{{ p }}</a></li>
+    {% else %}<li class="page-item disabled"><span class="page-link">&hellip;</span></li>{% endif %}
+  {% endfor %}
+  <li class="page-item {{ 'disabled' if not pagination.has_next }}"><a class="page-link" href="{{ url_for(endpoint, page=pagination.next_num, **kwargs) if pagination.has_next else '#' }}">&raquo;</a></li>
+</ul></nav>
+{% endif %}
+{% endmacro %}

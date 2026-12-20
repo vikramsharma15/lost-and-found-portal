@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, pager with context %}
+{% block content %}
+<section class="hero p-4 p-md-5 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-7">
+      <h1 class="h2 fw-bold mb-2">Lost something? Found something?</h1>
+      <p class="mb-3 opacity-75">One place for every lost and found report on campus. Post it, and everyone gets notified instantly.</p>
+      {% if me %}
+      <a class="btn btn-warning me-2" href="{{ url_for('report', kind='lost') }}"><i class="bi bi-exclamation-circle"></i> I lost something</a>
+      <a class="btn btn-light" href="{{ url_for('report', kind='found') }}"><i class="bi bi-check-circle"></i> I found something</a>
+      {% else %}
+      <a class="btn btn-warning me-2" href="{{ url_for('register') }}">Create an account</a>
+      <a class="btn btn-light" href="{{ url_for('login') }}">Login</a>
+      {% endif %}
+    </div>
+    <div class="col-lg-5 d-flex flex-wrap gap-2 justify-content-lg-end">
+      <div class="stat"><b>{{ stats.lost }}</b><span>Lost</span></div>
+      <div class="stat"><b>{{ stats.found }}</b><span>Found</span></div>
+      <div class="stat"><b>{{ stats.pending }}</b><span>Claim pending</span></div>
+      <div class="stat"><b>{{ stats.returned }}</b><span>Returned</span></div>
+    </div>
+  </div>
+</section>
+
+<form class="panel p-3 mb-4" method="get" action="{{ url_for('index') }}">
+  <div class="row g-2">
+    <div class="col-lg-3"><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Search keyword..."></div>
+    <div class="col-6 col-lg-2">
+      <select class="form-select" name="kind"><option value="">Lost &amp; Found</option>
+        {% for k in ['Lost','Found'] %}<option {{ 'selected' if filters.kind == k }}>{{ k }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2">
+      <select class="form-select" name="category"><option value="">All categories</option>
+        {% for c in CATEGORIES %}<option {{ 'selected' if filters.category == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2">
+      <select class="form-select" name="location"><option value="">All locations</option>
+        {% for l in LOCATIONS %}<option {{ 'selected' if filters.location == l }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2">
+      <select class="form-select" name="status"><option value="">Any status</option>
+        {% for s in STATUSES %}<option {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-lg-1 d-grid"><button class="btn btn-primary"><i class="bi bi-search"></i></button></div>
+  </div>
+  {% if filters.values()|select|list %}<div class="mt-2 small"><a href="{{ url_for('index') }}">Clear filters</a></div>{% endif %}
+</form>
+
+{% if pagination.items %}
+<div class="row g-3">
+  {% for item in pagination.items %}<div class="col-sm-6 col-lg-4">{{ item_card(item) }}</div>{% endfor %}
+</div>
+{{ pager(pagination, 'index', q=filters.q, kind=filters.kind, category=filters.category, location=filters.location, status=filters.status) }}
+{% else %}
+<div class="panel p-5 text-center text-muted"><i class="bi bi-inbox fs-1"></i><p class="mt-2 mb-0">No items match. Try different filters.</p></div>
+{% endif %}
+{% endblock %}

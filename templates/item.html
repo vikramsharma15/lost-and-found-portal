@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}{{ item.title }} - Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<a href="{{ url_for('index') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to listings</a>
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    {% if item.photo %}<img class="detail-photo" src="{{ url_for('uploaded_file', filename=item.photo) }}" alt="{{ item.title }}">
+    {% else %}<div class="thumb-empty rounded-4" style="height:260px"><i class="bi bi-image"></i></div>{% endif %}
+    <div class="panel p-4 mt-3">
+      <h5>Description</h5>
+      <p class="mb-0" style="white-space:pre-wrap">{{ item.description }}</p>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel p-4">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <h1 class="h4 mb-1">{{ item.title }}</h1>{{ status_badge(item.status) }}
+      </div>
+      <span class="badge {{ 'bg-danger' if item.kind == 'Lost' else 'bg-success' }} mb-3">{{ item.kind }}</span>
+      <dl class="row small mb-0">
+        <dt class="col-4">Category</dt><dd class="col-8">{{ item.category }}</dd>
+        <dt class="col-4">Location</dt><dd class="col-8">{{ item.location }}</dd>
+        {% if item.event_date %}<dt class="col-4">Date {{ item.kind|lower }}</dt><dd class="col-8">{{ item.event_date|d }}</dd>{% endif %}
+        <dt class="col-4">Reported by</dt><dd class="col-8">{{ item.reporter.name }}{% if item.reporter.course %} ({{ item.reporter.course }}){% endif %}</dd>
+        <dt class="col-4">Posted</dt><dd class="col-8">{{ item.created_at|dt }}</dd>
+      </dl>
+    </div>
+
+    {# ---- claim box ---- #}
+    {% if item.kind == 'Found' and item.status != 'Returned' %}
+    <div class="panel p-4 mt-3">
+      <h5><i class="bi bi-hand-index-thumb"></i> Is this yours?</h5>
+      {% if not me %}
+        <p class="small text-muted mb-2">Log in to submit an ownership claim.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('login', next=request.path) }}">Login to claim</a>
+      {% elif item.reporter_id == me.id %}
+        <p class="small text-muted mb-0">You reported this item, so you can't claim it.</p>
+      {% elif my_claim and my_claim.status == 'Pending' %}
+        <div class="alert alert-warning small mb-0">Your claim is pending admin verification.</div>
+      {% else %}
+        {% if my_claim and my_claim.status == 'Rejected' %}<div class="alert alert-danger small">Your previous claim was rejected. You may submit new details.</div>{% endif %}
+        <form method="post" action="{{ url_for('claim_item', item_id=item.id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <label class="form-label small">Describe something only the owner would know (serial number, lock-screen wallpaper, contents...)</label>
+          <textarea class="form-control mb-2" name="note" rows="3" required minlength="15"></textarea>
+          <button class="btn btn-primary btn-sm">Submit claim</button>
+        </form>
+      {% endif %}
+    </div>
+    {% elif item.status == 'Returned' %}
+    <div class="alert alert-primary mt-3 mb-0"><i class="bi bi-check2-circle"></i> This item has been returned to its owner.</div>
+    {% endif %}
+
+    {# ---- owner / admin tools ---- #}
+    {% if can_manage %}
+    <div class="panel p-4 mt-3">
+      <h6 class="mb-3">Manage this post</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% if item.kind == 'Lost' and item.status != 'Returned' %}
+        <form method="post" action="{{ url_for('mark_recovered', item_id=item.id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <button class="btn btn-success btn-sm"><i class="bi bi-check2"></i> I got it back</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('delete_item_route', item_id=item.id) }}" onsubmit="return confirm('Delete this post permanently?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Delete</button></form>
+      </div>
+      {% if me.is_admin and claims %}
+      <hr><h6>Claims</h6>
+      {% for c in claims %}
+        <div class="small border rounded p-2 mb-2">
+          <b>{{ c.claimant.name }}</b> &middot; {{ c.status }} &middot; {{ c.created_at|ago }}<br>{{ c.note }}
+        </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

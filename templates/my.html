@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}My Activity{% endblock %}
+{% block content %}
+<h2 class="h4 mb-3">My reports</h2>
+<div class="panel mb-4">
+  {% if items %}
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Item</th><th>Type</th><th>Status</th><th>Posted</th><th></th></tr></thead>
+    <tbody>{% for i in items %}
+      <tr><td><a href="{{ url_for('item_detail', item_id=i.id) }}">{{ i.title }}</a></td><td>{{ i.kind }}</td>
+        <td>{{ status_badge(i.status) }}</td><td class="small text-muted">{{ i.created_at|ago }}</td>
+        <td class="text-end">{% if i.status == 'Claim Pending' %}<span class="badge bg-warning text-dark">{{ i.pending_claims|length }} claim(s)</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="p-4 mb-0 text-muted">You haven't reported anything yet.</p>{% endif %}
+</div>
+
+<h2 class="h4 mb-3">My claims</h2>
+<div class="panel">
+  {% if claims %}
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Item</th><th>My details</th><th>Result</th><th>Submitted</th></tr></thead>
+    <tbody>{% for c in claims %}
+      <tr><td><a href="{{ url_for('item_detail', item_id=c.item_id) }}">{{ c.item.title }}</a></td>
+        <td class="small">{{ c.note|truncate(70) }}</td>
+        <td><span class="badge {{ {'Pending':'bg-warning text-dark','Approved':'bg-success','Rejected':'bg-danger'}[c.status] }}">{{ c.status }}</span></td>
+        <td class="small text-muted">{{ c.created_at|ago }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="p-4 mb-0 text-muted">No claims submitted.</p>{% endif %}
+</div>
+{% endblock %}

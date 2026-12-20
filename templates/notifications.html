@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import notif_icon, pager with context %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 mb-0"><i class="bi bi-bell"></i> Notifications</h2>
+  {% if unread_count %}
+  <form method="post" action="{{ url_for('read_all_notifications') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button class="btn btn-sm btn-outline-primary">Mark all as read ({{ unread_count }})</button></form>
+  {% endif %}
+</div>
+<div class="panel">
+  {% for n in pagination.items %}
+  <a class="notif {{ '' if n.is_read else 'unread' }}" href="{{ url_for('open_notification', nid=n.id) }}">
+    {{ notif_icon(n.kind) }}
+    <div class="flex-grow-1">
+      <div>{{ n.message }}</div>
+      <div class="small text-muted">{{ n.created_at|ago }}</div>
+    </div>
+  </a>
+  {% else %}
+  <div class="p-5 text-center text-muted"><i class="bi bi-bell-slash fs-1"></i><p class="mt-2 mb-0">You're all caught up. New lost and found posts will appear here.</p></div>
+  {% endfor %}
+</div>
+{{ pager(pagination, 'notifications') }}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h2 class="h4 mb-3"><i class="bi bi-shield-lock"></i> Admin dashboard</h2>
+<div class="row g-3 mb-4">
+  {% for label, val, icon in [('Users', counts.users, 'people'), ('Posts', counts['items'], 'card-list'), ('Pending claims', counts.pending, 'hourglass-split'), ('Returned', counts.returned, 'check2-circle')] %}
+  <div class="col-6 col-lg-3"><div class="panel p-3 d-flex align-items-center gap-3">
+    <i class="bi bi-{{ icon }} fs-2 text-primary"></i><div><div class="fs-4 fw-bold lh-1">{{ val }}</div><div class="small text-muted">{{ label }}</div></div></div></div>
+  {% endfor %}
+</div>
+
+<ul class="nav nav-pills mb-3" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#claims">Claims {% if counts.pending %}<span class="badge bg-danger">{{ counts.pending }}</span>{% endif %}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#posts">All posts</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#users">Users</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#broadcast">Announcement</button></li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="claims">
+    <h5>Pending verification</h5>
+    {% for c in pending %}
+    <div class="panel p-3 mb-3">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div><a class="fw-semibold" href="{{ url_for('item_detail', item_id=c.item_id) }}">{{ c.item.title }}</a>
+          <span class="text-muted small">&middot; found at {{ c.item.location }} by {{ c.item.reporter.name }}</span></div>
+        <div class="small text-muted">{{ c.created_at|ago }}</div>
+      </div>
+      <div class="small mt-2"><b>Claimant:</b> {{ c.claimant.name }} ({{ c.claimant.student_id }}, {{ c.claimant.email }})</div>
+      <div class="border rounded bg-light p-2 mt-2 small" style="white-space:pre-wrap">{{ c.note }}</div>
+      <div class="mt-2 d-flex gap-2">
+        <form method="post" action="{{ url_for('decide_claim', claim_id=c.id, action='approve') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-success btn-sm">Approve</button></form>
+        <form method="post" action="{{ url_for('decide_claim', claim_id=c.id, action='reject') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-outline-danger btn-sm">Reject</button></form>
+      </div>
+    </div>
+    {% else %}<div class="panel p-4 text-muted mb-3">No claims waiting. 🎉</div>{% endfor %}
+    {% if decided %}
+    <h5 class="mt-4">Recent decisions</h5>
+    <div class="panel"><table class="table mb-0 small"><tbody>
+      {% for c in decided %}<tr><td>{{ c.item.title }}</td><td>{{ c.claimant.name }}</td>
+        <td><span class="badge {{ 'bg-success' if c.status == 'Approved' else 'bg-danger' }}">{{ c.status }}</span></td>
+        <td class="text-muted">{{ c.decided_at|ago }}</td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="posts">
+    <div class="panel table-responsive"><table class="table mb-0">
+      <thead><tr><th>Item</th><th>Type</th><th>Location</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>
+      {% for i in items %}<tr>
+        <td><a href="{{ url_for('item_detail', item_id=i.id) }}">{{ i.title }}</a></td><td>{{ i.kind }}</td><td>{{ i.location }}</td>
+        <td>{{ status_badge(i.status) }}</td><td class="small">{{ i.reporter.name }}</td>
+        <td class="text-end"><form method="post" action="{{ url_for('delete_item_route', item_id=i.id) }}" onsubmit="return confirm('Delete this post?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td></tr>
+      {% else %}<tr><td colspan="6" class="text-muted p-4">No posts yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+
+  <div class="tab-pane fade" id="users">
+    <div class="panel table-responsive"><table class="table mb-0">
+      <thead><tr><th>Name</th><th>Email</th><th>ID</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+      {% for u in users %}<tr>
+        <td>{{ u.name }}</td><td class="small">{{ u.email }}</td><td class="small">{{ u.student_id }}</td>
+        <td>{{ 'Admin' if u.is_admin else 'Student' }}</td>
+        <td><span class="badge {{ 'bg-success' if u.is_active_user else 'bg-secondary' }}">{{ 'Active' if u.is_active_user else 'Disabled' }}</span></td>
+        <td class="text-end text-nowrap">{% if u.id != me.id %}
+          <form class="d-inline" method="post" action="{{ url_for('toggle_user', uid=u.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button class="btn btn-sm btn-outline-secondary">{{ 'Disable' if u.is_active_user else 'Enable' }}</button></form>
+          <form class="d-inline" method="post" action="{{ url_for('delete_user', uid=u.id) }}" onsubmit="return confirm('Delete {{ u.name|e }} and all their posts?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+        {% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+
+  <div class="tab-pane fade" id="broadcast">
+    <div class="panel p-4" style="max-width:640px">
+      <h5>Send an announcement</h5>
+      <p class="small text-muted">Delivered as a notification to every active user.</p>
+      <form method="post" action="{{ url_for('broadcast') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <textarea class="form-control mb-2" name="message" rows="3" maxlength="250" required placeholder="e.g. Unclaimed items will be handed to the security desk on Friday."></textarea>
+        <button class="btn btn-primary"><i class="bi bi-megaphone"></i> Notify everyone</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // open the tab named in the URL hash (used after redirects)
+  const h = location.hash;
+  if (h) { const b = document.querySelector('[data-bs-target="' + h + '"]'); if (b) new bootstrap.Tab(b).show(); }
+</script>
+{% endblock %}
